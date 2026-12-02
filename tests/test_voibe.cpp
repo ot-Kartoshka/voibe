@@ -20,20 +20,6 @@ static BigInt H( const std::string& hex ) {
     return BigInt::FromHex( hex ).value();
 }
 
-static std::string DigestHex( const std::string& text ) {
-
-    const Digest d = Sha256( std::vector<uint8_t>( text.begin(), text.end() ) );
-    std::string out;
-    static const char digits[] = "0123456789abcdef";
-
-    for ( uint8_t b : d ) {
-        out.push_back( digits[b >> 4] );
-        out.push_back( digits[b & 0xF] );
-    }
-
-    return out;
-}
-
 TEST( BigIntTest, ParseAndPrint ) {
 
     EXPECT_EQ( H( "0" ).ToHex(), "0" );

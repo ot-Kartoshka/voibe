@@ -20,7 +20,7 @@ jobs:
           sudo apt-get install -y g++-14 cmake ninja-build
 
       - name: Configure CMake
-        run: cmake -B build -G Ninja -DCMAKE_CXX_COMPILER=g++-14 -DROSE_BUILD_TESTS=ON
+        run: cmake -B build -G Ninja -DCMAKE_CXX_COMPILER=g++-14 -DVOIBE_BUILD_TESTS=ON
 
       - name: Build
         run: cmake --build build

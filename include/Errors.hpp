@@ -20,6 +20,7 @@ enum class Error {
     FileReadError,
     FileWriteError,
     InvalidKey,
+	AttackFailed,
 };
 
 std::string_view error_to_string(Error err);
