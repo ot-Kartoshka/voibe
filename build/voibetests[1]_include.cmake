@@ -1,0 +1,5 @@
+if(EXISTS "/mnt/d/ZZZ/КПІ/4 КУРС/1 Семестр/Асиметричні криптосистеми та протоколи/Lab/3/LAB3/build/voibetests[1]_tests.cmake")
+  include("/mnt/d/ZZZ/КПІ/4 КУРС/1 Семестр/Асиметричні криптосистеми та протоколи/Lab/3/LAB3/build/voibetests[1]_tests.cmake")
+else()
+  add_test(voibetests_NOT_BUILT voibetests_NOT_BUILT)
+endif()

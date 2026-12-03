@@ -167,6 +167,23 @@ std::string BigInt::ToDec() const {
     return out;
 }
 
+std::vector<uint8_t> BigInt::ToBytes( size_t length ) const {
+
+    std::vector<uint8_t> out( length, 0 );
+
+    for ( size_t i = 0; i < length; ++i ) {
+        const size_t bitPos = i * 8;
+        if ( bitPos / 32 >= limbs.size() ) break;
+
+        uint32_t word = limbs[bitPos / 32] >> ( bitPos % 32 );
+        if ( bitPos % 32 > 24 && bitPos / 32 + 1 < limbs.size() ) word |= limbs[bitPos / 32 + 1] << ( 32 - bitPos % 32 );
+
+        out[length - 1 - i] = static_cast<uint8_t>( word & 0xFFu );
+    }
+
+    return out;
+}
+
 size_t BigInt::BitLength() const noexcept {
 
     if ( IsZero() ) return 0;

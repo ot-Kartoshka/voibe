@@ -17,7 +17,9 @@ add_library(voibecore STATIC
     "src/Errors.cpp"
     "src/BigInt.cpp"
     "src/NumberUtils.cpp"
-)
+    "src/Rabin.cpp"
+    "src/Random.cpp"
+    "src/Primality.cpp")
 target_include_directories(voibecore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 add_executable(voibe "main.cpp")

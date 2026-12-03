@@ -22,6 +22,7 @@ public:
 
     std::string ToHex() const;
     std::string ToDec() const;
+    std::vector<uint8_t> ToBytes( size_t length ) const;
 
     bool IsZero() const noexcept { return limbs.empty(); }
     bool IsOdd() const noexcept { return !limbs.empty() && ( limbs[0] & 1u ); }
