@@ -1,1 +1,0 @@
-/usr/bin/c++ CMakeFiles/voibe.dir/main.cpp.o -o voibe  libvoibecore.a 

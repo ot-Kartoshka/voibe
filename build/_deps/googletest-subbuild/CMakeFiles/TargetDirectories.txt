@@ -1,3 +1,0 @@
-/mnt/d/ZZZ/КПІ/4 КУРС/1 Семестр/Асиметричні криптосистеми та протоколи/Lab/3/LAB3/build/_deps/googletest-subbuild/CMakeFiles/googletest-populate.dir
-/mnt/d/ZZZ/КПІ/4 КУРС/1 Семестр/Асиметричні криптосистеми та протоколи/Lab/3/LAB3/build/_deps/googletest-subbuild/CMakeFiles/edit_cache.dir
-/mnt/d/ZZZ/КПІ/4 КУРС/1 Семестр/Асиметричні криптосистеми та протоколи/Lab/3/LAB3/build/_deps/googletest-subbuild/CMakeFiles/rebuild_cache.dir

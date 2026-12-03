@@ -1,1 +1,0 @@
-/usr/bin/c++ CMakeFiles/voibetests.dir/tests/test_voibe.cpp.o -o voibetests  libvoibecore.a lib/libgtest_main.a lib/libgtest.a 

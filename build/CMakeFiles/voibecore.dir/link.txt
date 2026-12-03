@@ -1,2 +1,0 @@
-/usr/bin/ar qc libvoibecore.a CMakeFiles/voibecore.dir/src/Errors.cpp.o CMakeFiles/voibecore.dir/src/BigInt.cpp.o CMakeFiles/voibecore.dir/src/NumberUtils.cpp.o CMakeFiles/voibecore.dir/src/Rabin.cpp.o CMakeFiles/voibecore.dir/src/Random.cpp.o CMakeFiles/voibecore.dir/src/Primality.cpp.o
-/usr/bin/ranlib libvoibecore.a
