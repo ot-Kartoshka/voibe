@@ -3,6 +3,9 @@
 #include <gtest/gtest.h>
 #include <string>
 #include <vector>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 
 #include "BigInt.hpp"
 #include "Errors.hpp"
@@ -10,6 +13,8 @@
 #include "Primality.hpp"
 #include "Rabin.hpp"
 #include "Random.hpp"
+#include "ZNP.hpp"
+#include "KeyFiles.hpp"
 
 static BigInt H( const std::string& hex ) {
 
@@ -570,4 +575,155 @@ TEST_F( RabinTest, SignAndVerifyErrors ) {
     const auto foreignSig = Sign( message, otherKeys->privateKey, rng ).value();
     const auto foreignOk = Verify( message, foreignSig, keys.publicKey );
     EXPECT_TRUE( !foreignOk.has_value() || !*foreignOk );
+}
+
+TEST( ZnpTest, ChallengeAndHonest ) {
+
+    BbsGenerator rng( 12345 );
+    const BigInt p( 10007 );
+    const BigInt q( 10039 );
+    const BigInt n = p * q;
+
+    const auto challenge = znp::MakeChallenge( n, rng );
+    EXPECT_GE( challenge.t, BigInt( 2 ) );
+    EXPECT_LE( challenge.t, n - BigInt( 2 ) );
+    EXPECT_EQ( challenge.y, modmul( challenge.t, challenge.t, n ) );
+
+    const auto z = znp::HonestResponse( challenge.y, p, q );
+    ASSERT_TRUE( z.has_value() );
+    EXPECT_EQ( modmul( *z, *z, n ), challenge.y );
+    EXPECT_EQ( jacobi_symbol( *z, p ), 1 );
+    EXPECT_EQ( jacobi_symbol( *z, q ), 1 );
+}
+
+TEST( ZnpTest, TryFactorCases ) {
+
+    const BigInt p( 7 );
+    const BigInt q( 11 );
+    const BigInt n = p * q;
+
+    EXPECT_FALSE( znp::TryFactor( BigInt( 3 ), BigInt( 3 ), n ).has_value() );
+    EXPECT_FALSE( znp::TryFactor( BigInt( 3 ), BigInt( 74 ), n ).has_value() );
+
+    const auto factor = znp::TryFactor( BigInt( 3 ), BigInt( 25 ), n );
+    ASSERT_TRUE( factor.has_value() );
+    EXPECT_TRUE( *factor == p || *factor == q );
+}
+
+TEST( ZnpTest, LocalAttack ) {
+
+    BbsGenerator rng( 98765 );
+    const auto primes = GenerateBlumPrimes( 64, rng, 12 );
+    ASSERT_TRUE( primes.has_value() );
+
+    const auto attack = znp::RunLocalAttack( primes->p, primes->q, rng, 64 );
+    ASSERT_TRUE( attack.has_value() );
+
+    const BigInt expectedLo = std::min( primes->p, primes->q );
+    const BigInt expectedHi = std::max( primes->p, primes->q );
+
+    EXPECT_EQ( attack->p, expectedLo );
+    EXPECT_EQ( attack->q, expectedHi );
+    EXPECT_GE( attack->attempts, 1u );
+    EXPECT_LE( attack->attempts, 64u );
+}
+
+TEST( ZnpTest, LocalAttackZeroAttempts ) {
+
+    BbsGenerator rng( 111 );
+    const auto attack = znp::RunLocalAttack( BigInt( 7 ), BigInt( 11 ), rng, 0 );
+    ASSERT_FALSE( attack.has_value() );
+    EXPECT_EQ( attack.error(), Error::AttackFailed );
+}
+
+namespace {
+
+struct TempDirGuard {
+    std::filesystem::path path;
+
+    TempDirGuard() {
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        path = std::filesystem::temp_directory_path() / ( "voibe_test_" + std::to_string( stamp ) );
+        std::filesystem::create_directories( path );
+    }
+
+    ~TempDirGuard() {
+        std::error_code ec;
+        std::filesystem::remove_all( path, ec );
+    }
+};
+
+}
+
+TEST( KeyFilesTest, SaveAndLoadKeys ) {
+
+    TempDirGuard tmp;
+    BbsGenerator rng( 4242 );
+
+    const auto primes = GenerateBlumPrimes( 64, rng, 10 );
+    ASSERT_TRUE( primes.has_value() );
+
+    const auto pair = GenerateKeyPair( primes->p, primes->q, rng );
+    ASSERT_TRUE( pair.has_value() );
+
+    const std::string pubFile = ( tmp.path / "alice.pub" ).string();
+    const std::string privFile = ( tmp.path / "alice.key" ).string();
+
+    ASSERT_TRUE( SavePublicKey( pubFile, pair->publicKey ).has_value() );
+    ASSERT_TRUE( SavePrivateKey( privFile, pair->privateKey ).has_value() );
+
+    const auto loadedPub = LoadPublicKey( pubFile );
+    ASSERT_TRUE( loadedPub.has_value() );
+    EXPECT_EQ( loadedPub->n, pair->publicKey.n );
+    EXPECT_EQ( loadedPub->b, pair->publicKey.b );
+
+    const auto loadedPriv = LoadPrivateKey( privFile );
+    ASSERT_TRUE( loadedPriv.has_value() );
+    EXPECT_EQ( loadedPriv->p, pair->privateKey.p );
+    EXPECT_EQ( loadedPriv->q, pair->privateKey.q );
+    EXPECT_EQ( loadedPriv->b, pair->privateKey.b );
+}
+
+TEST( KeyFilesTest, LoadOrCreateKeys ) {
+
+    TempDirGuard tmp;
+    BbsGenerator rng( 7777 );
+
+    bool createdFirst = false;
+    const auto first = LoadOrCreateKeyPair( tmp.path.string(), "bob", rng, 64, 10, &createdFirst );
+    ASSERT_TRUE( first.has_value() );
+    EXPECT_TRUE( createdFirst );
+
+    bool createdSecond = true;
+    const auto second = LoadOrCreateKeyPair( tmp.path.string(), "bob", rng, 64, 10, &createdSecond );
+    ASSERT_TRUE( second.has_value() );
+    EXPECT_FALSE( createdSecond );
+
+    EXPECT_EQ( first->publicKey.n, second->publicKey.n );
+    EXPECT_EQ( first->publicKey.b, second->publicKey.b );
+    EXPECT_EQ( first->privateKey.p, second->privateKey.p );
+    EXPECT_EQ( first->privateKey.q, second->privateKey.q );
+}
+
+TEST( KeyFilesTest, LoadErrors ) {
+
+    TempDirGuard tmp;
+    const std::string missing = ( tmp.path / "missing.key" ).string();
+
+    EXPECT_EQ( LoadPublicKey( missing ).error(), Error::FileReadError );
+    EXPECT_EQ( LoadPrivateKey( missing ).error(), Error::FileReadError );
+
+    const std::string brokenPub = ( tmp.path / "broken.pub" ).string();
+    {
+        std::ofstream out( brokenPub );
+        out << "n = 15\n";
+    }
+    EXPECT_EQ( LoadPublicKey( brokenPub ).error(), Error::InvalidKey );
+
+    const std::string badPriv = ( tmp.path / "bad.key" ).string();
+    {
+        std::ofstream out( badPriv );
+        out << "p = 5\nq = 7\nb = 3\n";
+    }
+    EXPECT_EQ( LoadPrivateKey( badPriv ).error(), Error::InvalidKey );
 }
