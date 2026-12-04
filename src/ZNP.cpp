@@ -2,7 +2,7 @@
 
 #include "NumberUtils.hpp"
 #include "Rabin.hpp"
-#include "Znp.hpp"
+#include "ZNP.hpp"
 
 namespace znp {
 
