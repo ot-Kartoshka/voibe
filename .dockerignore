@@ -1,0 +1,10 @@
+# Ignore everything by default
+*
+
+# Allow only files needed to build the application
+!CMakeLists.txt
+!main.cpp
+!include/
+!include/**
+!src/
+!src/**
